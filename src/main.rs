@@ -8,9 +8,9 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HINSTANCE};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
-    CreateMutexW, GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation,
-    PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-    PROCESS_POWER_THROTTLING_STATE,
+    CreateMutexW, GetCurrentProcess, ProcessPowerThrottling, SetPriorityClass,
+    SetProcessInformation, IDLE_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+    PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
 };
 use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
@@ -44,8 +44,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
-    // Enable energy efficiency mode (EcoQoS)
+    // Task Manager's Efficiency mode combines EcoQoS with low CPU priority.
     unsafe {
+        let process = GetCurrentProcess();
         let throttling_state = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
@@ -53,13 +54,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         match SetProcessInformation(
-            GetCurrentProcess(),
+            process,
             ProcessPowerThrottling,
-            &throttling_state as *const _ as *mut std::ffi::c_void,
+            std::ptr::from_ref(&throttling_state).cast(),
             std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
         ) {
-            Ok(_) => eprintln!("✓ Energy efficiency mode enabled successfully"),
-            Err(e) => eprintln!("✗ Failed to enable energy efficiency mode: {:?}", e),
+            Ok(()) => {
+                if let Err(error) = SetPriorityClass(process, IDLE_PRIORITY_CLASS) {
+                    eprintln!("Failed to lower process priority: {error}");
+                }
+            }
+            Err(error) => eprintln!("Failed to enable EcoQoS: {error}"),
         }
     }
 
