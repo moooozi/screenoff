@@ -16,11 +16,22 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Build
-      run: cargo build --release
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Prepare installer toolchain
+      run: |
+        rustup target add x86_64-pc-windows-msvc
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (!(Get-Command makensis -ErrorAction SilentlyContinue) -and
+            !(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
 
     - name: Build Installer
-      run: ISCC.exe installer.iss
+      run: python packaging/nsis/build.py
 
     - name: Upload artifacts
       id: upload

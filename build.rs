@@ -6,13 +6,6 @@ fn main() {
 
     let version = env!("CARGO_PKG_VERSION");
 
-    // Generate version.iss for Inno Setup
-    std::fs::write(
-        "version.iss",
-        format!("#define MyAppVersion \"{}\"", version),
-    )
-    .unwrap();
-
     if cfg!(target_os = "windows") {
         WindowsResource::new()
             .set("CompanyName", "M Zidane")
