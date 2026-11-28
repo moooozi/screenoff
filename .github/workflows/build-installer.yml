@@ -2,16 +2,10 @@ name: Build Installer
 
 on:
   workflow_call:
-    outputs:
-      artifact-name:
-        description: "The name of the uploaded artifact"
-        value: ${{ jobs.build.outputs.artifact-name }}
 
 jobs:
   build:
-    runs-on: windows-latest
-    outputs:
-      artifact-name: ${{ steps.upload.outputs.artifact-name }}
+    runs-on: windows-2022
 
     steps:
     - uses: actions/checkout@v4
@@ -21,21 +15,14 @@ jobs:
         python-version: '3.12'
 
     - name: Prepare installer toolchain
-      run: |
-        rustup target add x86_64-pc-windows-msvc
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        if (!(Get-Command makensis -ErrorAction SilentlyContinue) -and
-            !(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
-          choco install nsis --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        }
+      run: rustup target add x86_64-pc-windows-msvc
 
     - name: Build Installer
       run: python packaging/nsis/build.py
 
     - name: Upload artifacts
-      id: upload
       uses: actions/upload-artifact@v4
       with:
         name: ScreenOff-Setup
         path: ScreenOff-Setup-*.exe
+        if-no-files-found: error
