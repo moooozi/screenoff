@@ -4,18 +4,15 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.error import URLError
-from urllib.request import urlopen
 
 
 PACKAGING = Path(__file__).resolve().parent
 ROOT = PACKAGING.parent.parent
 TOOLKIT_REPOSITORY = "https://github.com/moooozi/nsis-kit"
-TOOLKIT_REVISION = "4eed7599ee3705b537da54ac1d93db6b276d4d5c"
+TOOLKIT_RELEASE_TAG = "dll-ae0c5e7018c9b6ef29a3b724e39d5246ec919dac"
 TARGET = "x86_64-pc-windows-msvc"
 
 
@@ -39,22 +36,10 @@ def main():
         toolkit = Path(temporary)
         for args in (
             ["init", "--quiet"],
-            ["fetch", "--quiet", "--depth=1", f"{TOOLKIT_REPOSITORY}.git", TOOLKIT_REVISION],
-            ["checkout", "--quiet", "--detach", TOOLKIT_REVISION],
+            ["fetch", "--quiet", "--depth=1", f"{TOOLKIT_REPOSITORY}.git", f"refs/tags/{TOOLKIT_RELEASE_TAG}"],
+            ["checkout", "--quiet", "--detach", "FETCH_HEAD"],
         ):
             subprocess.run(["git", *args], cwd=toolkit, check=True)
-        artifact = toolkit / "release-dll"
-        artifact.mkdir()
-        release = f"{TOOLKIT_REPOSITORY}/releases/download/dll-{TOOLKIT_REVISION}"
-        for name in ("native_nsis_ui.dll", "plugin.json"):
-            try:
-                with (
-                    urlopen(f"{release}/{name}", timeout=60) as response,
-                    (artifact / name).open("wb") as file,
-                ):
-                    shutil.copyfileobj(response, file)
-            except URLError as error:
-                raise SystemExit(f"Could not download {name} from {release}: {error}") from error
         subprocess.run(
             [
                 sys.executable, str(toolkit / "build.py"),
@@ -62,7 +47,6 @@ def main():
                 "--payload", str(target_dir / TARGET / "release" / "screenoff.exe"),
                 "--version", version,
                 "--output", str(output),
-                "--plugin-artifact", str(artifact),
             ],
             cwd=ROOT, check=True,
             env={**os.environ, "SCREENOFF_NSIS_KIT": str(toolkit)},

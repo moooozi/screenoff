@@ -15,7 +15,7 @@ jobs:
         python-version: '3.12'
 
     - name: Prepare installer toolchain
-      run: rustup target add x86_64-pc-windows-msvc
+      run: rustup target add x86_64-pc-windows-msvc i686-pc-windows-msvc
 
     - name: Build Installer
       run: python packaging/nsis/build.py

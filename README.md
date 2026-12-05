@@ -9,9 +9,8 @@ A Windows system tray application that allows you to quickly disable/enable seco
 - **Right Click**: Configure which monitors are considered "secondary" and startup behavior
 - **Keyboard Shortcut**: Press `Ctrl + Alt + T` to toggle monitors from anywhere
 
-## Installation
+## Install
 Download the latest release from the [Releases](https://github.com/moooozi/screenoff/releases/) page.
-Setup installs ScreenOff for your account by default. Turn on **Install for all users** to install in Program Files with administrator permission. If Setup finds one existing installation, it opens maintenance directly. Close ScreenOff from the system tray before updating.
 
 ## Usage
 
@@ -26,16 +25,19 @@ Setup installs ScreenOff for your account by default. Turn on **Install for all 
 
 
 ## Build
-Build the executable with `cargo build --release --locked`.
+Build the executable with `cargo build --release`.
 
-Build the Windows installer with stock Unicode NSIS 3, Python 3.11+, Git, Rust, and the Visual Studio C++ build tools:
+
+## Build Installer
+
+The Windows installer uses stock Unicode NSIS 3, Python 3.11+, Git, Rust, the Visual Studio C++ build tools, and ImageMagick 7 (`magick` on PATH).
 
 ```powershell
-rustup target add x86_64-pc-windows-msvc
+rustup target add x86_64-pc-windows-msvc i686-pc-windows-msvc
 python packaging/nsis/build.py
 ```
 
-The installer build fetches a pinned [NSIS Kit](https://github.com/moooozi/nsis-kit) revision and verifies the DLL from its matching GitHub Actions release. It writes `ScreenOff-Setup-<version>.exe` to the repository root.
+The installer build fetches the pinned NSIS Kit release tag and compiles the native UI DLL from that source. It uses ImageMagick to generate the uninstaller icon and writes `ScreenOff-Setup-<version>.exe` to the repository root. [NSIS Kit](https://github.com/moooozi/nsis-kit)
 
 
 ## License

@@ -1,3 +1,5 @@
+SetCompressor lzma
+
 !define APP_NAME "ScreenOff"
 !define APP_EXE "screenoff.exe"
 !define APP_DIRECTORY "$PROGRAMFILES64\ScreenOff"
@@ -27,25 +29,6 @@
   ${EndIf}
 !macroend
 
-!macro PrepareApplication
-  !insertmacro CheckApplicationClosed
-!macroend
-
-!macro CheckApplicationClosed
-  ${If} $ExistingKey != ""
-    StrCpy $OwnedPath "${APP_EXE}"
-    Call ValidateOwnedPath
-    ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
-      System::Call 'kernel32::CreateFileW(w "$INSTDIR\${APP_EXE}", i 0x40000000, i 7, p 0, i 3, i 0x80, p 0) p.r0'
-      ${If} $0 == -1
-        StrCpy $Failure "Close ScreenOff from the system tray, then try again."
-        Call Fail
-      ${EndIf}
-      System::Call 'kernel32::CloseHandle(p r0)'
-    ${EndIf}
-  ${EndIf}
-!macroend
-
 !macro RemovePrevious
   ReadRegStr $0 SHCTX "${APP_PREVIOUS_KEY}" "Inno Setup: Icon Group"
   ${If} $ExistingKind != "inno"
@@ -55,7 +38,6 @@
     StrCpy $Failure "Remove the previous version with its original uninstaller, then run Setup again."
     Call Fail
   ${EndIf}
-  !insertmacro CheckApplicationClosed
   StrCpy $OwnedPath "unins000.exe"
   Call ValidateOwnedPath
   StrCpy $OwnedPath "unins000.dat"
